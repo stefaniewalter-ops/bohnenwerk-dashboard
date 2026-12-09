@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BohnenWerk GmbH · Vertriebs-Dashboard</title><style>
+:root{--ink:#1F1712;--ink2:#4A3B31;--brand:#1F4D36;--accent:#0E9F6E;--line:#EADFD6;--wash:#FAF6F2;--bad:#B3261E}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff;color:var(--ink2);line-height:1.6}
+.w{max-width:960px;margin:0 auto;padding:28px 18px 48px}
+.top{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--ink);letter-spacing:.02em}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+h1{font-size:clamp(1.6rem,5vw,2.2rem);color:var(--ink);margin:30px 0 4px;letter-spacing:-.02em}
+.stand{font-size:.95rem;color:var(--ink2);margin-bottom:24px}
+.kacheln{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:30px}
+.kachel{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--wash)}
+.kachel .lab{font-size:.8rem;color:var(--ink2);margin-bottom:6px}
+.kachel .val{font-size:1.7rem;font-weight:800;color:var(--ink)}
+.balken-liste{display:flex;flex-direction:column;gap:10px}
+.balken-row{display:flex;align-items:center;gap:12px}
+.balken-name{width:120px;flex:0 0 auto;font-size:.85rem;color:var(--ink)}
+.balken-track{flex:1;background:var(--line);border-radius:8px;height:22px;position:relative;overflow:hidden}
+.balken-fill{background:var(--brand);height:100%;border-radius:8px}
+.balken-info{flex:0 0 auto;font-size:.82rem;color:var(--ink2);white-space:nowrap;min-width:140px;text-align:right}
+.fehler{background:#FDECEC;border:1px solid var(--bad);color:var(--bad);border-radius:12px;padding:16px;margin-top:20px}
+@media(max-width:640px){.kacheln{grid-template-columns:1fr}.balken-name{width:90px}.balken-info{min-width:110px;font-size:.78rem}}
+</style></head>
+<body><div class="w">
+<div class="top"><span class="logo">☕</span>BohnenWerk GmbH</div>
+<h1>Vertriebs-Dashboard</h1>
+<div class="stand" id="stand">Stand der Daten: wird geladen …</div>
+<div id="inhalt">
+<div class="kacheln">
+<div class="kachel"><div class="lab">Leads offen</div><div class="val" id="leadsOffen">–</div></div>
+<div class="kachel"><div class="lab">Wert offen</div><div class="val" id="wertOffen">–</div></div>
+<div class="kachel"><div class="lab">Angebote</div><div class="val" id="angebote">–</div></div>
+</div>
+<div class="balken-liste" id="balkenListe"></div>
+</div>
+</div>
+<script>
+fetch('daten.json', {cache: 'no-store'}).then(function(r){
+  if(!r.ok) throw new Error('Datei nicht gefunden');
+  return r.json();
+}).then(function(daten){
+  document.getElementById('stand').textContent = 'Stand der Daten: ' + daten.stand;
+  var offenStatus = ['Neu','Kontaktiert','Angebot'];
+  var leadsOffen = 0, wertOffen = 0, angebote = 0, maxAnzahl = 0;
+  daten.status.forEach(function(e){
+    if(offenStatus.indexOf(e.Status) !== -1){ leadsOffen += e.count_Name; wertOffen += e.sum_Wert; }
+    if(e.Status === 'Angebot'){ angebote = e.count_Name; }
+    if(e.count_Name > maxAnzahl){ maxAnzahl = e.count_Name; }
+  });
+  document.getElementById('leadsOffen').textContent = leadsOffen;
+  document.getElementById('wertOffen').textContent = Math.round(wertOffen).toLocaleString('de-DE') + ' €';
+  document.getElementById('angebote').textContent = angebote;
+  var liste = document.getElementById('balkenListe');
+  daten.status.forEach(function(e){
+    var row = document.createElement('div');
+    row.className = 'balken-row';
+    var breite = maxAnzahl > 0 ? Math.round((e.count_Name / maxAnzahl) * 100) : 0;
+    row.innerHTML = '<div class="balken-name">' + e.Status + '</div><div class="balken-track"><div class="balken-fill" style="width:' + breite + '%"></div></div><div class="balken-info">' + e.count_Name + ' · ' + Math.round(e.sum_Wert).toLocaleString('de-DE') + ' €</div>';
+    liste.appendChild(row);
+  });
+}).catch(function(err){
+  document.getElementById('inhalt').innerHTML = '<div class="fehler">Die Datei daten.json konnte nicht geladen werden. Bitte später erneut versuchen.</div>';
+  document.getElementById('stand').textContent = 'Stand der Daten: unbekannt';
+});
+</script>
+</body></html>
